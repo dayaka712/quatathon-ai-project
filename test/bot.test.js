@@ -82,6 +82,19 @@ test('отказ от допродажи: бот больше не предла�
   assert.equal(s.stage, 'confirm');
 });
 
+test('адрес вместо ответа о зоне: не блюдо, а адрес', async () => {
+  const kz = await talk(['Маган еки адамга казак тамагы, 20 мын', 'иә', 'жеткізу', 'Әбілқайыр хан 10, 5 пәтер', 'қала іші']);
+  assert.match(kz.all[3], /жазып алдым: Әбілқайыр хан 10, 5 пәтер/); assert.match(kz.all[3], /Қала ішіне ме/);
+  assert.equal(kz.s.order.address, 'Әбілқайыр хан 10, 5 пәтер'); assert.equal(kz.s.rid, 'sarqyt');
+  for (const a of ['Абая 10, кв 5', 'абилкайыр хана 52', 'Маресьева 4а', 'Братьев Жубановых 290/2', 'Санкибай батыра 14, 7', 'Тургенева 80']) {
+    const x = await talk(['хочу плов на двоих', 'да', 'доставка', a]);
+    assert.equal(x.s.order.address, a); assert.equal(x.s.rid, 'afsona', a); assert.equal(x.s.cart.length, 1, a);
+  }
+  for (const d of ['лагман 2', 'айран 2', 'манты 3 шт', 'нас 5', 'бюджет 500', 'завтра в 19', 'ертең 19:30']) {
+    const x = await talk(['хочу плов на двоих', 'да', 'доставка', d]); assert.ok(!x.s.order.address, `${d} → ${x.s.order.address}`);
+  }
+});
+
 test('порог за городом 15 000 ₸', async () => {
   assert.match((await talk(['хочу бешбармак из Sarqyt', 'доставка в Нур-Сити'])).last, /за город бесплатная от 15 000/);
 });

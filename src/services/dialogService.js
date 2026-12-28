@@ -290,7 +290,7 @@ function checkout(s, now) {
     return [T(s, `Так быстро не успеем: на заказ нужно минимум 60 минут, ближайшее время — ${hours.label(near, now)}.`, `Бұлай тез үлгермейміз: тапсырысқа кемінде 60 минут керек, ең жақын уақыт — ${hours.label(near, now, 'kz')}.`), ...checkout(s, now)];
   }
   if (!o.type) return [T(s, `Доставка или самовывоз (${place(r)})?`, `Жеткізу ме, әлде өзіңіз алып кетесіз бе (${place(r)})?`)];
-  if (o.type === 'delivery' && !o.zone) return [T(s, `Доставка по городу или за город (Нур-Сити, Келешек, Заречный, пригород)? По городу бесплатно от ${money(cfg.freeFrom.city)}, за город — от ${money(cfg.freeFrom.suburb)}, иначе курьер от ${money(cfg.courierFrom)}.`, `Қала ішіне ме, қала сыртына ма (Нұр-Сити, Келешек, Заречный, қала маңы)? Қала ішінде ${money(cfg.freeFrom.city)}-ден бастап тегін, қала сыртына ${money(cfg.freeFrom.suburb)}-ден бастап, әйтпесе курьер ${money(cfg.courierFrom)}-ден бастап.`)];
+  if (o.type === 'delivery' && !o.zone) return [o.address ? T(s, `Адрес записал: ${o.address}.`, `Мекенжайды жазып алдым: ${o.address}.`) : '', T(s, `Доставка по городу или за город (Нур-Сити, Келешек, Заречный, пригород)? По городу бесплатно от ${money(cfg.freeFrom.city)}, за город — от ${money(cfg.freeFrom.suburb)}, иначе курьер от ${money(cfg.courierFrom)}.`, `Қала ішіне ме, қала сыртына ма (Нұр-Сити, Келешек, Заречный, қала маңы)? Қала ішінде ${money(cfg.freeFrom.city)}-ден бастап тегін, қала сыртына ${money(cfg.freeFrom.suburb)}-ден бастап, әйтпесе курьер ${money(cfg.courierFrom)}-ден бастап.`)];
   if (o.type === 'pickup' && r.branches.length > 1 && o.branch == null) return [T(s, `С какого адреса заберёте: ${r.branches.map((b) => `${b.place} (${b.open}–${b.close})`).join(' или ')}?`, `Қай мекенжайдан аласыз: ${r.branches.map((b) => `${b.place} (${b.open}–${b.close})`).join(' немесе ')}?`)];
   if (o.asap) {
     o.time = hours.nearest(r, o.type, now, o.branch); o.asap = false;
@@ -372,7 +372,8 @@ function menuList(s, p, now) {
 async function route(s, text, user, now) {
   const o = s.order, pr = s.prefs;
   const expectAddress = s.stage === 'checkout' && o.type === 'delivery' && !!o.zone && !o.address;
-  let p = nlu.parse(text, { now, lang: s.lang, expectAddress });
+  const maybeAddress = s.stage === 'checkout' && o.type !== 'pickup' && !o.zone && !o.address;
+  let p = nlu.parse(text, { now, lang: s.lang, expectAddress, maybeAddress });
   // «плов» → отвечаем по-казахски, но если дальше пишут «да» или «нет», гость русскоязычный
   if (!s.langSure && /^\s*(?:да|нет|ага)[\s.!]*$/i.test(text)) { p.lang = 'ru'; p.langSure = true; }
   s.lang = p.lang; s.langSure = s.langSure || p.langSure;
