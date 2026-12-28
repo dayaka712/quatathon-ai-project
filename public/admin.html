@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Панель ресторана — MK Family</title>
+<style>
+:root{--bg:#f3efe6;--ink:#20302b;--muted:#5d6b65;--brand:#17483c;--line:#d9d3c5}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1080px;margin:auto;padding:20px 16px 48px}h1{font-size:24px}h2{font-size:18px;margin:0 0 12px}
+#panel{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+.o{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.o pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}.top{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.alert{color:#9b2c1f;font-weight:600}ol{padding-left:22px;margin:0 0 24px}li{padding:3px 0;overflow-wrap:anywhere}.muted{color:var(--muted)}
+input,select,button{font:inherit;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;color:var(--ink)}button{background:var(--brand);color:#fff;cursor:pointer}
+@media(max-width:760px){#panel{grid-template-columns:minmax(0,1fr)}}
+</style></head><body><main>
+<h1>Панель ресторана</h1>
+<form id="login"><label>Пароль <input id="token" type="password" autocomplete="current-password"></label> <button>Войти</button> <span id="err" class="alert" role="alert"></span></form>
+<div id="panel" hidden><section><h2>Заказы <span id="n"></span></h2><div id="orders"></div></section>
+<aside><h2>Популярные запросы</h2><ol id="popular"></ol><h2>Искали, но не нашли</h2><ol id="missed"></ol></aside></div>
+</main><script src="admin.js"></script></body></html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MK Family — заказ еды</title>
+<style>
+:root{--bg:#f3efe6;--ink:#20302b;--muted:#5d6b65;--brand:#17483c;--card:#fff;--me:#dcebdf;--line:#d9d3c5}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:640px;height:100vh;height:100dvh;margin:auto;display:flex;flex-direction:column}
+header{padding:14px 16px;background:var(--brand);color:#fff}
+h1{font-size:18px;margin:0}header p{margin:2px 0 0;font-size:14px;color:#cfe0d8}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:10px 14px;border-radius:14px;background:var(--card);white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.me{background:var(--me);align-self:flex-end}.wait{color:var(--muted)}
+#quick{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;flex-shrink:0}
+#quick button{white-space:nowrap;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:0 14px;min-height:44px;font:inherit;font-size:15px;cursor:pointer}
+form{display:flex;gap:8px;padding:8px 16px 16px}
+input{flex:1;min-width:0;min-height:48px;border:1px solid var(--line);border-radius:12px;padding:0 14px;font:inherit;background:var(--card);color:var(--ink)}
+form button{min-height:48px;border:0;border-radius:12px;padding:0 18px;background:var(--brand);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+form button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #c98a2b;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>MK Family</h1><p>8 ресторанов Актобе в одном чате. Прототип: адреса вымышленные, оплата имитируется</p></header>
+<div id="log" role="log" aria-live="polite"></div>
+<div id="quick"></div>
+<form id="form"><input id="text" aria-label="Сообщение" placeholder="Напишите сообщение" autocomplete="off" maxlength="1000"><button id="send">Отправить</button></form>
+</main>
+<script src="chat.js"></script>
+</body></html>
