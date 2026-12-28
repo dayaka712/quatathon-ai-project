@@ -64,6 +64,7 @@ function closedNote(s, r, now) {
   if (t) {
     const c = hours.check(r, type, t, now);
     if (c.ok) return '';
+    if (c.tooSoon) s.order.time = null; // предупредили один раз; дальше спросим время при оформлении
     return T(s, `⏰ ${c.tooSoon ? 'К этому времени не успеем: на заказ нужно минимум 60 минут' : `К ${hours.label(t, now)} ${r.name} не сможет (работает ${hours.hoursText(r)}, доставка 10:00–24:00)`}. Ближайшее время — ${hours.label(c.nearest, now)}.`,
       `⏰ ${c.tooSoon ? 'Бұл уақытқа үлгермейміз: тапсырысқа кемінде 60 минут керек' : `${r.name} ${hours.label(t, now, 'kz')} уақытына үлгермейді (жұмыс уақыты ${hours.hoursText(r)}, жеткізу 10:00–24:00)`}. Ең жақын уақыт — ${hours.label(c.nearest, now, 'kz')}.`);
   }
@@ -125,6 +126,7 @@ function recommend(s, now, { skipRid, exclude = [] } = {}) {
   const B = p.budget;
   setCart(s, c.rid, [{ id: c.id, qty: n }]);
   const okNow = !B || sum(s) <= B;
+  if (!okNow) p.budget = null; // нереальный бюджет не тянем в следующие запросы
   const named = p.restaurant ? R(p.restaurant).name : p.cuisines.length && ranked[0] ? ranked[0].name : null;
   return [
     okNow
@@ -469,6 +471,8 @@ async function route(s, text, user, now) {
 
   // Новый запрос на другую кухню — старый бюджет и число гостей больше не действуют
   const newTopic = s.cart.length && ((p.cuisines.length && !p.cuisines.some((c) => pr.cuisines.includes(c))) || (p.restaurant && p.restaurant !== s.rid && !p.dishes.length));
+  // Второй полный запрос («нас 12, бюджет 40 000») после первого — подбираем с нуля
+  if (!newTopic && s.stage === 'proposed' && p.people && p.budget && pr.people && !p.dishes.some((d) => d.tokens.some(menu.known)) && !p.restaurant && !p.cuisines.length) { pr.budget = null; pr.restaurant = null; pr.cuisines = []; s.cart = []; s.stage = 'idle'; s.upsell = null; s.shown = []; s.options = []; s.asked = true; }
   if (newTopic) { pr.budget = p.budget ? null : (p.restaurant ? pr.budget : null); if (p.people || !p.restaurant) pr.people = null; pr.restaurant = null; pr.cuisines = []; s.cart = []; s.stage = 'idle'; s.upsell = null; s.shown = []; s.asked = true; }
 
   const changed = !!(p.cuisines.length || p.mood || p.budget || p.people || p.spicy || p.hasDiet || (p.restaurant && !p.dishes.length));

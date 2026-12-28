@@ -114,7 +114,7 @@ function upsell(rid, cart, prefs, need = 0) {
     if (c) return c;
   }
   const small = (x) => x.filter((i) => i.price <= Math.max(1200, total(cart) * 0.45));
-  return small(inBudget).sort(by)[0] || inBudget.sort(by)[0] || l.sort((a, b) => a.price - b.price)[0];
+  return small(inBudget).sort(by)[0] || inBudget.sort(by)[0] || cheapest(l.filter((i) => i.kind === kinds[0])) || cheapest(l);
 }
 
 module.exports = { total, buildSet, cheapestFor, rank, upsell, mains, hours };
