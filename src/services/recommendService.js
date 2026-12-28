@@ -13,6 +13,7 @@ function mains(rid, prefs, { exclude = [], breakfast = false } = {}) {
   const kids = prefs.diet.kids ? base.filter((i) => i.kids) : [];
   if (kids.length && (prefs.people || 1) === 1) return kids;
   const adult = base.filter((i) => !i.kids && !i.soup && !/комбо на/.test(fold(i.name)) && (breakfast || !i.breakfast));
+  if (breakfast && adult.some((i) => i.breakfast)) return adult.filter((i) => i.breakfast);
   return adult.length ? adult : base.filter((i) => !i.kids);
 }
 

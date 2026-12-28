@@ -20,5 +20,5 @@ function setStatus(id, status) {
   if (!o || !STATUSES.includes(status)) return false;
   o.status = status; return true;
 }
-module.exports = { addOrder, setStatus, onOrder: (f) => listeners.push(f), query: (k) => bump(queries, k), miss: (k) => bump(missed, k), maskUser,
+module.exports = { find: (id) => orders.find((x) => x.id === id), addOrder, setStatus, onOrder: (f) => listeners.push(f), query: (k) => bump(queries, k), miss: (k) => bump(missed, k), maskUser,
   stats: () => ({ orders, popular: top(queries), missed: top(missed) }) };

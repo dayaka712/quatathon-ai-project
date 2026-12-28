@@ -37,4 +37,4 @@ function sameWord(a, b) {
 }
 
 const money = (n) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')} ₸`;
-module.exports = { fold, clean, words, stem, sameWord, money };
+module.exports = { fold, clean, words, stem, lev1, sameWord, money };
