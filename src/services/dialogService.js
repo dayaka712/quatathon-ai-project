@@ -164,8 +164,10 @@ function dishFlow(s, p, now) {
   const found = p.dishes.map((d) => ({ d, hits: find(d, null).filter((h) => h.full) }));
   const cand = menu.restaurants.map((r) => {
     const segs = found.map((f) => f.hits.filter((h) => h.it.rid === r.id));
-    const home = HOME.some(([re, id]) => id === r.id && found.some((f) => f.d.tokens.some((t) => re.test(t))));
-    const good = segs.map((h) => h.filter((x) => menu.fits(x.it, pr)));
+    const home = HOME.some(([re, id]) => id === r.id && found.some((f) => f.d.tokens.some((t) => re.test(menu.canon(t)))));
+    // Острое ставим первым, только если гость его просил
+    const rate = (x) => x.score - (x.it.spicy && pr.spicy !== 'yes' ? 3 : 0);
+    const good = segs.map((h) => h.filter((x) => menu.fits(x.it, pr)).sort((a, b) => rate(b) - rate(a)));
     const cover = good.filter((x) => x.length).length;
     return { r, segs, good, cover, rel: Math.max(0, ...segs.map((h) => (h[0] ? h[0].score : 0))), any: segs.some((x) => x.length),
       score: cover * 100 + (statusOf(s, r, now) ? 40 : 0) + (home ? 30 : 0) + (pr.cuisines.some((c) => r.cuisines.includes(c)) ? 15 : 0) + Math.max(0, ...segs.map((h) => (h[0] ? Math.min(h[0].score, 14) : 0))) };
@@ -346,6 +348,19 @@ function info(s, p, now) {
   return out;
 }
 
+// «Покажи меню Friday»: разделы и по два блюда из каждого
+function menuList(s, p, now) {
+  const rid = p.restaurant || s.rid;
+  if (!rid) return [...info(s, { asksList: true }, now), T(s, 'Меню какого ресторана показать?', 'Қай мейрамхананың мәзірін көрсетейін?')];
+  const r = R(rid), cats = new Map();
+  for (const i of menu.all()) if (i.rid === rid && i.kind !== 'extra') cats.set(i.category, [...(cats.get(i.category) || []), i]);
+  const n = menu.all().filter((i) => i.rid === rid).length;
+  s.prefs.restaurant = rid; s.asked = true;
+  return [T(s, `${r.name}: ${n} позиций. Примеры по разделам:`, `${r.name}: ${n} тағам. Бөлімдер бойынша мысалдар:`),
+    [...cats].slice(0, 10).map(([c, l]) => `${c}: ${l.slice(0, 2).map((i) => `${i.name}${i.spicy ? ' 🌶' : ''} — ${money(i.price)}`).join('; ')}`).join('\n'),
+    closedNote(s, r, now), T(s, 'Напишите название блюда или сколько вас и бюджет — соберу набор.', 'Тағам атауын немесе неше адам және бюджет екенін жазыңыз — жинап беремін.')];
+}
+
 // ---------- Главный обработчик ----------
 async function route(s, text, user, now) {
   const o = s.order, pr = s.prefs;
@@ -370,6 +385,20 @@ async function route(s, text, user, now) {
     if (!l) return [T(s, 'Прошлых заказов у вас пока нет. Напишите, чего хочется, — подберу.', 'Бұрынғы тапсырыстарыңыз әзірге жоқ. Не қалайсыз, жазыңыз.')];
     s.order = {}; setCart(s, l.rid, l.cart.map((c) => ({ ...c }))); s.upsell = null;
     return [T(s, `Как в прошлый раз, ${R(l.rid).name}:`, `Өткен жолғыдай, ${R(l.rid).name}:`), cartText(s), `${T(s, 'Итого', 'Барлығы')}: ${money(sum(s))}`, closedNote(s, R(l.rid), now), inviteOrder(s)];
+  }
+
+  if (p.asksMenu && !p.dishes.some((d) => d.tokens.some(menu.known))) return menuList(s, p, now);
+  if (p.extreme) {
+    const scope = menu.all().filter((i) => (!p.restaurant || i.rid === p.restaurant) && (p.extreme === 'max' ? true : i.kind === 'main' && !i.kids && !i.soup) && menu.fits(i, pr));
+    const it = scope.sort((a, b) => (p.extreme === 'max' ? b.price - a.price : a.price - b.price))[0];
+    if (it) {
+      setCart(s, it.rid, [{ id: it.id, qty: 1 }]);
+      return [p.extreme === 'max' ? T(s, 'Самая дорогая позиция:', 'Ең қымбат тағам:') : T(s, 'Самое недорогое основное блюдо:', 'Ең арзан негізгі тағам:'), `${R(it.rid).name} (${place(R(it.rid))})`, cartText(s), totalText(s), closedNote(s, R(it.rid), now), inviteOrder(s)];
+    }
+  }
+  if (p.edit && s.cart.length && !p[p.edit]) {
+    s.order[p.edit] = null;
+    return checkout(s, now);
   }
 
   // Условия заказа запоминаем, когда бы гость их ни назвал
@@ -453,7 +482,7 @@ async function route(s, text, user, now) {
   }
 
   if (s.stage === 'proposed' || s.stage === 'checkout' || s.stage === 'confirm') {
-    if (/дешевле|арзан/.test(fold(text)) && s.cart.length) {
+    if (p.tooDear && s.cart.length) {
       const cur = sum(s), keep = pr.budget; pr.budget = Math.min(keep || Infinity, Math.floor(cur * 0.85)); pr.restaurant = s.rid;
       const cart = rec.buildSet(s.rid, pr); pr.budget = keep; pr.restaurant = null;
       if (!cart || rec.total(cart) >= cur) return [T(s, `Дешевле в ${R(s.rid).name} набрать не получится.`, `${R(s.rid).name} мәзірінен арзанырақ жинау мүмкін емес.`), prompt(s, now)];
@@ -484,6 +513,8 @@ async function route(s, text, user, now) {
     if (p.no) return [T(s, 'Понял. Что поменять: блюда, кухню или бюджет?', 'Түсіндім. Нені өзгертейік: тағамды, асхананы, бюджетті ме?')];
   }
   if (s.stage === 'checkout') {
+    // «да» на «ближайшее — 16:00», когда не хватает только времени
+    if (p.yes && !o.time && o.type && o.payment && (o.type === 'pickup' || o.address)) { o.time = hours.nearest(R(s.rid), o.type, now, o.branch); return checkout(s, now); }
     if (orderData) return checkout(s, now);
     if (expectAddress && !p.yes && !p.no) return [T(s, 'Не разобрал адрес. Напишите улицу и номер дома, например «Абая 10, кв 5».', 'Мекенжайды түсінбедім. Көше мен үй нөмірін жазыңыз, мысалы «Абай 10, 5 пәтер».')];
     return checkout(s, now);
@@ -499,7 +530,7 @@ async function route(s, text, user, now) {
     if (!enough && !s.asked) { const q = clarify(s); if (q) return [dietNote(s), pr.restaurant || pr.cuisines.length ? closedNote(s, rec.rank(pr)[0], now) : '', q]; }
     return recommend(s, now);
   }
-  if (p.thanks) return [T(s, 'Пожалуйста! Приятного аппетита.', 'Оқасы жоқ! Ас болсын.')];
+  if (p.thanks) return [T(s, 'Пожалуйста! Приятного аппетита.', 'Оқасы жоқ! Ас болсын.'), s.cart.length ? prompt(s, now) : ''];
   if (p.time && p.time.t && p.time.t < now + cfg.minLeadMin * hours.MIN) { o.time = null; return [T(s, `Так быстро не получится: на приготовление и доставку нужно минимум 60 минут. ${prompt(s, now)}`, `Бұлай тез болмайды: дайындау мен жеткізуге кемінде 60 минут керек. ${prompt(s, now)}`)]; }
   if (p.want || orderData || (/тамак|голод|кушать|поесть|еда|ашыктым|карным/.test(fold(text)))) { const q = clarify(s); if (q) return [q]; }
   if (p.greet) return [greeting(s)];

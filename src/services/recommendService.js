@@ -16,7 +16,7 @@ function mains(rid, prefs, { exclude = [], breakfast = false } = {}) {
   return adult.length ? adult : base.filter((i) => !i.kids);
 }
 
-const SIGN = { taksim: /донер|дурум|пиде|чопшиш|кебаб/, wok: /воккер|рамен|роллы/, friday: /чикен|ролл/, nan: /основн|паста|бургер|пицц|боулы/, afsona: /плов|лагман|манты|горяч|мангал/, afsona_family: /горяч|плов|лагман|мангал|манты/, sarqyt: /горячие блюда|блюда из печи/, travelers: /паста|горячие|спешл/ };
+const SIGN = { taksim: /донер|дурум|пиде|чопшиш|кебаб/, wok: /воккер|рамен|роллы/, friday: /чикен|ролл/, nan: /основн|паста|бургер|пицц|боулы/, afsona: /плов|лагман|манты|люля|шашлык/, afsona_family: /плов|лагман|манты|бешбармак|шашлык/, sarqyt: /бешбармак|куырдак|кабырга/, travelers: /паста|горячие|спешл/ };
 const firstWord = (i) => fold(i.name).split(/[\s-]/)[0];
 const cheapest = (l) => l.reduce((a, b) => (a && a.price <= b.price ? a : b), null);
 
@@ -54,7 +54,7 @@ function buildSet(rid, prefs, opts = {}) {
   if (n >= 4 && B) {
     const add = (kind, qty) => {
       const left = B - total(cart);
-      const l = menu.all().filter((i) => i.rid === rid && i.kind === kind && menu.fits(i, prefs) && i.price * qty <= left).sort((a, b) => a.price - b.price);
+      const l = menu.all().filter((i) => i.rid === rid && i.kind === kind && !i.spicy && menu.fits(i, prefs) && i.price * qty <= left).sort((a, b) => a.price - b.price);
       const i = l[Math.floor(l.length / 3)];
       if (i) cart.push({ id: i.id, qty });
     };
@@ -107,7 +107,7 @@ function upsell(rid, cart, prefs, need = 0) {
   };
   const by = (a, b) => score(a) - score(b) || a.price - b.price;
   const inBudget = l.filter((i) => i.price <= left);
-  if (need > 0) { // закрыть порог бесплатной доставки, если это не сильно дороже недостающей суммы
+  if (need > 0 && need <= total(cart) * 0.7) { // закрыть порог бесплатной доставки, если это не сильно дороже недостающей суммы
     const close = (x) => x.filter((i) => i.price >= need && i.price <= need + 1200).sort(by);
     const c = close(inBudget)[0] || close(l).filter((i) => i.price <= Math.max(1500, left + 1500))[0];
     if (c) return c;

@@ -134,7 +134,7 @@ function dietCheck(it, diet) {
 const fits = (it, prefs) => !(prefs.spicy === 'no' && it.spicy) && dietCheck(it, prefs.diet) === 'yes';
 
 // ---------- Поиск ----------
-const SYN = { палау: 'плов', шай: 'чай', тауык: 'курица', тауыкпен: 'курица', курицей: 'курица', сиыр: 'говядина', балык: 'рыба', нагыз: '', сорпа: 'суп', коже: 'суп', бургеры: 'бургер', кола: 'кола', мантылар: 'манты', манти: 'манты', беш: 'бешбармак', бесбармак: 'бешбармак', етти: 'мясо', етпен: 'мясо', донерка: 'донер', шаурма: 'шаурма', картошка: 'картофель' };
+const SYN = { палау: 'плов', шай: 'чай', тауык: 'курица', тауыкпен: 'курица', курицей: 'курица', сиыр: 'говядина', балык: 'рыба', нагыз: '', сорпа: 'суп', коже: 'суп', бургеры: 'бургер', кола: 'кола', мантылар: 'манты', манти: 'манты', беш: 'бешбармак', бесбармак: 'бешбармак', бешпармак: 'бешбармак', биш: 'бешбармак', бишбармак: 'бешбармак', етти: 'мясо', етпен: 'мясо', донерка: 'донер', шаурма: 'шаурма', картошка: 'картофель' };
 const hit = (list, w) => list.some((x) => sameWord(x, w));
 function search(tokens, { rid, kind } = {}) {
   const q = tokens.map((t) => SYN[t] || t);
@@ -161,4 +161,5 @@ function search(tokens, { rid, kind } = {}) {
 const RELATED = { суши: 'ролл', суш: 'ролл', сушу: 'ролл', шаурма: 'донер', шаурму: 'донер', шаверма: 'донер', хинкали: 'манты', торт: 'чизкейк', кофе: 'капучино', пельмени: 'манты', шашлык: 'кебаб', чай: 'компот', хотдог: 'донер', вареники: 'манты' };
 const known = (w) => { const x = SYN[w] || w; return items.some((i) => hit(i.nw, x) || hit(i.cw, x)); };
 
-module.exports = { RELATED, init, info, load, get, search, known, contains, dietCheck, fits, findRestaurant, restaurants, byId, all: () => items };
+const canon = (w) => SYN[w] || w;
+module.exports = { RELATED, canon, init, info, load, get, search, known, contains, dietCheck, fits, findRestaurant, restaurants, byId, all: () => items };
