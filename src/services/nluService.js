@@ -96,7 +96,7 @@ function parseTime(take, now, f) {
 const EN = [['pizza', 'пицца'], ['burgers?', 'бургер'], ['sushi', 'суши'], ['rolls?', 'роллы'], ['ramen', 'рамен'], ['plov|pilaf', 'плов'], ['doner|kebab', 'донер'], ['cake', 'торт'], ['salad', 'салат'], ['tea', 'чай'], ['soup', 'суп'], ['chicken', 'курица'], ['beef', 'говядина'], ['delivery', 'доставка'], ['pickup|take ?away', 'самовывоз'], ['cash', 'наличные'], ['card', 'карта'], ['not spicy', 'не острое'], ['spicy', 'острое'], ['for one', 'на одного'], ['for two', 'на двоих'], ['for three', 'на троих'], ['for four', 'на четверых'], ['i want|we want|i need|give me|please', 'хочу'], ['tomorrow', 'завтра'], ['discount', 'скидка'], ['people|persons?', 'человек'], ['menu', 'меню'], ['yes', 'да'], ['under|up to', 'до']];
 const english = (s) => (/[а-яәғқңөұүіһё]/i.test(s) ? s : EN.reduce((r, [a, b]) => r.replace(new RegExp(`\\b(?:${a})\\b`, 'gi'), b), s));
 
-function parse(raw, { now, lang, expectAddress } = {}) {
+function parse(raw, { now, lang, expectAddress, maybeAddress } = {}) {
   raw = english(String(raw).replace(/\s/g, ' ').slice(0, 1000));
   // «19-00» — это время, если стоит отдельно или после предлога (а «Абая 12-30» — дом и квартира)
   raw = raw.replace(/(^|[,;]\s*|(?:^|\s)(?:к|в|на|до)\s+)(\d{1,2})-([0-5]\d)(?=\s*(?:$|[,;.!]))/gi, '$1$2:$3');
@@ -181,6 +181,13 @@ function parse(raw, { now, lang, expectAddress } = {}) {
   else if (expectAddress && !p.question && !W('добав|убер|косы|хочу|замени').test(f)) {
     const a = tidy(slice(0));
     if (/\d/.test(a) && /[а-яa-zәғқңөұүі]{3}/i.test(a)) { p.address = a; buf = ' '.repeat(buf.length); }
+  }
+
+  // Адрес раньше вопроса о нём («Әбілқайыр хан 10, 5 пәтер» в ответ на зону): слова и номер дома, но не еда
+  if (!p.address && maybeAddress && !p.question && !p.edit && !W('добав|убер|косы|хочу|замени|шт|порц|дана|бюджет|нас|биз|человек|адам').test(f)) {
+    const h = buf.match(/^[\s,.]*((?:[а-яёa-z-]{2,} +){1,3})\d{1,3}(?:[а-я]|\/\d+)?(?![а-я\d])/);
+    const w = h ? words(h[1]).filter((x) => x.length > 3 && !STOP.has(x) && !NUM[x]) : [];
+    if (w.some((x) => !known(fixTypo(x))) && !words(buf).some((x) => FOODS.test(x))) { p.address = tidy(slice(0)); buf = ' '.repeat(buf.length); }
   }
 
   // Бюджет
