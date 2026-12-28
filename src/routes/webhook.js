@@ -5,7 +5,7 @@ const wa = require('../services/whatsappService');
 const dialog = require('../services/dialogService');
 const router = express.Router();
 
-const ONLY_TEXT = 'Пока понимаю только текст. Напишите, пожалуйста, сообщением.\nӘзірге тек мәтінді түсінемін.';
+const ONLY_TEXT = 'Әзірге тек мәтінді түсінемін. Хабарламамен жазып жіберіңізші.\nПока понимаю только текст. Напишите, пожалуйста, сообщением.';
 async function process(m, send) {
   if (!m.from || !wa.isNew(m.id)) return;
   // В лог пишем только факт: без текста и номера гостя

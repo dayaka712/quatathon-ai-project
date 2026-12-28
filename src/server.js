@@ -23,12 +23,12 @@ const hits = new Map();
 setInterval(() => hits.clear(), 60000).unref();
 app.post('/api/chat', async (req, res) => {
   const n = (hits.get(req.ip) || 0) + 1; hits.set(req.ip, n);
-  if (n > 40) return res.status(429).json({ reply: 'Слишком много сообщений. Подождите минуту.' });
+  if (n > 40) return res.status(429).json({ reply: 'Хабарлама тым көп, бір минут күтіңіз. / Слишком много сообщений, подождите минуту.' });
   const { sessionId, text } = req.body || {};
-  if (typeof text !== 'string' || !text.trim() || typeof sessionId !== 'string' || !/^[\w-]{8,64}$/.test(sessionId)) return res.status(400).json({ reply: 'Пустое сообщение.' });
+  if (typeof text !== 'string' || !text.trim() || typeof sessionId !== 'string' || !/^[\w-]{8,64}$/.test(sessionId)) return res.status(400).json({ reply: 'Хабарлама бос. / Пустое сообщение.' });
   try { return res.json({ reply: await dialog.handle(`web-${sessionId}`, text) }); } catch (e) {
     console.error('chat:', e);
-    return res.status(500).json({ reply: 'Что-то пошло не так. Напишите ещё раз, пожалуйста.' });
+    return res.status(500).json({ reply: 'Қате шықты, қайта жазып көріңізші. / Что-то пошло не так, напишите ещё раз.' });
   }
 });
 
